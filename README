@@ -1,0 +1,18 @@
+
+docker cp data/vendas.csv hadoop_namenode:/tmp/vendas.csv
+docker exec -it hadoop_namenode  hdfs dfs -mkdir -p /data 
+docker exec -it hadoop_namenode hdfs dfs -put /tmp/vendas.csv /data/ 
+docker exec -it hive_server beeline -u jdbc:hive2://localhost:10000 --hiveconf fs.defaultFS=hdfs://namenode:8020 
+
+CREATE EXTERNAL TABLE IF NOT EXISTS vendas (id_venda INT, produto STRING, valor DECIMAL(10, 2)) ROW FORMAT DELIMITED FIELDS TERMINATED BY ',' STORED AS TEXTFILE LOCATION 'hdfs://namenode:8020/data/' TBLPROPERTIES ("skip.header.line.count"="1");
+
+CREATE EXTERNAL TABLE IF NOT EXISTS vendas_particionadas (
+  id_venda INT,
+  produto STRING,
+  valor DECIMAL(10, 2)
+)
+PARTITIONED BY (dt STRING) -- Particionando por data (formato YYYY-MM-DD)
+ROW FORMAT DELIMITED
+FIELDS TERMINATED BY ','
+STORED AS TEXTFILE
+LOCATION 'hdfs://namenode:8020/data/vendas/';
